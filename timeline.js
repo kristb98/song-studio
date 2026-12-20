@@ -119,6 +119,8 @@ const TL = {
       const area = document.createElement('div');
       area.className = 'clipArea';
       area.style.width = (this.songBeats() * this.ppb) + 'px';
+      area.style.setProperty('--beat-width', this.ppb + 'px');
+      area.style.setProperty('--bar-width', (this.ppb * 4) + 'px');
       area.dataset.track = tr.id;
       this.bindDrop(area, tr);
       for (const clip of tr.clips) area.appendChild(this.clipEl(tr, clip));
@@ -127,6 +129,9 @@ const TL = {
       host.appendChild(row);
     }
     document.getElementById('tlInner').style.width = (170 + this.songBeats() * this.ppb) + 'px';
+    const clipCount = APP.project.tracks.reduce((count, track) => count + track.clips.length, 0);
+    document.getElementById('arrangementMeta').textContent =
+      APP.project.tracks.length + ' tracks · ' + clipCount + ' clips · ' + (this.songBeats() / 4) + ' bars';
     this.updatePlayhead();
   },
 

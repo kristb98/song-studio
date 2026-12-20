@@ -475,3 +475,120 @@ label.fld, label.chk { gap: 7px; color: #bbc3d2; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+#topbar .projectField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #818ba0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.projectField input {
+  width: 176px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#topbar .tempoField { gap: 7px; }
+.zoomControls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #818ba0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.zoomControls button {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  font-size: 17px;
+}
+
+#editorbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 82px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #2e3442;
+  background: linear-gradient(110deg, #1a1d27, #171a23 72%);
+}
+.editorHeading { flex: 0 0 auto; }
+.editorHeading .eyebrow {
+  color: #9b8cff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+.editorHeading h1 {
+  margin: 2px 0 0;
+  color: #f0f2f8;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.editorHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #a4adbf;
+  font-size: 11px;
+}
+.hintDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #75e0bd;
+  box-shadow: 0 0 10px rgba(117, 224, 189, 0.45);
+}
+.arrangementMeta {
+  margin-left: auto;
+  color: #98a2b5;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.addTrackButton {
+  min-height: 34px;
+  padding: 5px 11px;
+  border-color: rgba(155, 140, 255, 0.42);
+  background: rgba(128, 107, 255, 0.12);
+  color: #d8d1ff;
+  white-space: nowrap;
+}
+.addTrackButton:hover { background: rgba(128, 107, 255, 0.22); }
+.addTrackButton span { margin-right: 3px; font-size: 16px; }
+
+.clipArea {
+  background-color: #13161f;
+  background-image:
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: var(--beat-width, 24px) 100%, var(--bar-width, 96px) 100%;
+}
+
+@media (max-width: 1050px) {
+  .editorHint { display: none; }
+  .arrangementMeta { margin-left: auto; }
+}
+
+@media (max-width: 760px) {
+  #editorbar { min-height: 74px; gap: 10px; padding: 10px 12px; }
+  .editorHeading h1 { font-size: 15px; }
+  .arrangementMeta { margin-left: 0; }
+  .addTrackButton { margin-left: auto; }
+  .projectField input { width: 132px; }
+  .zoomControls > span { display: none; }
+}
+
+.btab[hidden] { display: none; }

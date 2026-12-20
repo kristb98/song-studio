@@ -4,32 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song Studio — Beat & Song Editor</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header id="topbar">
   <div class="brand"><span class="brandMark" aria-hidden="true">S</span><span>SONG STUDIO</span></div>
-  <input id="projName" title="Project name">
-  <div class="transport">
-    <button id="btnRew" title="Go to start">⏮</button>
-    <button id="btnPlay" title="Play / Pause (Space)">▶</button>
-    <button id="btnStop" title="Stop">⏹</button>
+  <label class="projectField"><span>PROJECT</span><input id="projName" aria-label="Project name"></label>
+  <div class="transport" aria-label="Transport controls">
+    <button id="btnRew" title="Go to start" aria-label="Go to start">⏮</button>
+    <button id="btnPlay" title="Play / Pause (Space)" aria-label="Play">▶</button>
+    <button id="btnStop" title="Stop" aria-label="Stop">⏹</button>
   </div>
-  <label class="fld">BPM <input id="bpmInp" type="number" min="40" max="240" step="1" value="120"></label>
+  <label class="fld tempoField">BPM <input id="bpmInp" type="number" min="40" max="240" step="1" value="120" aria-label="Tempo in beats per minute"></label>
   <label class="chk"><input type="checkbox" id="chkMet"> Metronome</label>
   <label class="chk"><input type="checkbox" id="chkLoop"> Loop</label>
   <div class="spacer"></div>
-  <button id="btnZoomOut" title="Zoom out">−</button>
-  <button id="btnZoomIn" title="Zoom in">+</button>
-  <button id="btnExport" title="Render song to .wav">⬇ Export WAV</button>
+  <div class="zoomControls" aria-label="Timeline zoom">
+    <button id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+    <span>ZOOM</span>
+    <button id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+  </div>
+  <button id="btnExport" title="Render song to .wav"><span aria-hidden="true">↓</span> Export WAV</button>
 </header>
 
 <div id="main">
   <aside id="sidebar">
     <div class="sideTabs" id="sideTabs">
-      <button data-tab="lib" class="active">Sample Library</button>
-      <button data-tab="net">Internet Sounds</button>
+      <button data-tab="lib" class="active" aria-controls="tabLib" aria-pressed="true">Sample Library</button>
+      <button data-tab="net" aria-controls="tabNet" aria-pressed="false">Internet Sounds</button>
     </div>
 
     <div id="tabLib" class="sideTab">
@@ -66,12 +69,20 @@
       <label>Volume <input type="range" id="ciGain" min="0" max="2" step="0.05" value="1"><span id="ciGainVal">100%</span></label>
       <button id="ciDelete" title="Delete selected clip">🗑 Delete clip</button>
     </div>
+    <div id="editorbar">
+      <div class="editorHeading">
+        <span class="eyebrow">ARRANGEMENT</span>
+        <h1>Song editor</h1>
+      </div>
+      <p class="editorHint"><span class="hintDot" aria-hidden="true"></span>Drag sounds from your library onto a track to start arranging</p>
+      <div id="arrangementMeta" class="arrangementMeta" aria-live="polite"></div>
+      <button id="btnAddTrack" class="addTrackButton"><span aria-hidden="true">+</span> Add track</button>
+    </div>
     <div id="tlScroll">
       <div id="tlInner">
         <div id="rulerRow"><div class="theadSpacer"></div><div id="ruler"></div></div>
         <div id="tracks"></div>
         <div id="playhead"></div>
-        <div id="addTrackRow"><button id="btnAddTrack">+ Add Track</button></div>
       </div>
     </div>
   </div>
@@ -79,10 +90,10 @@
 
 <footer id="bottombar">
   <div class="sideTabs" id="bottomTabs">
-    <button data-btab="keys" class="active">🎹 Keys</button>
-    <button data-btab="drums">🥁 Drums</button>
-    <button data-btab="rec">🎙 Recorder</button>
-    <button data-btab="lab">🧪 Sample Lab</button>
+    <button data-btab="keys" class="active" aria-controls="btabKeys" aria-pressed="true">🎹 Keys</button>
+    <button data-btab="drums" aria-controls="btabDrums" aria-pressed="false">🥁 Drums</button>
+    <button data-btab="rec" aria-controls="btabRec" aria-pressed="false">🎙 Recorder</button>
+    <button data-btab="lab" aria-controls="btabLab" aria-pressed="false">🧪 Sample Lab</button>
   </div>
 
   <div id="btabKeys" class="btab">
@@ -176,13 +187,13 @@
 
 <div id="toast"></div>
 
-<script src="js/audio.js"></script>
-<script src="js/db.js"></script>
-<script src="js/instruments.js"></script>
-<script src="js/samples.js"></script>
-<script src="js/lab.js"></script>
-<script src="js/recorder.js"></script>
-<script src="js/timeline.js"></script>
-<script src="js/app.js"></script>
+<script src="audio.js"></script>
+<script src="db.js"></script>
+<script src="instruments.js"></script>
+<script src="samples.js"></script>
+<script src="lab.js"></script>
+<script src="recorder.js"></script>
+<script src="timeline.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

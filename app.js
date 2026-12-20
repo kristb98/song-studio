@@ -95,24 +95,24 @@ const APP = {
     this._bindClipInspector();
 
     // tabs
-    const tabBtns = container => {
-      container.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-        container.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
-      }));
-    };
     document.querySelectorAll('#sideTabs button').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('#sideTabs button').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('#sideTabs button').forEach(x => {
+        x.classList.toggle('active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
       document.getElementById('tabLib').hidden = b.dataset.tab !== 'lib';
       document.getElementById('tabNet').hidden = b.dataset.tab !== 'net';
     }));
     document.querySelectorAll('#bottomTabs button').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('#bottomTabs button').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('#bottomTabs button').forEach(x => {
+        x.classList.toggle('active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
       for (const id of ['keys', 'drums', 'rec', 'lab']) {
         document.getElementById('btab' + id.charAt(0).toUpperCase() + id.slice(1)).hidden = b.dataset.btab !== id;
       }
       if (b.dataset.btab === 'keys') INST.allNotesOff();
     }));
-    tabBtns; // noop (logic inlined above)
 
     // quick links
     document.getElementById('btnGoRec').addEventListener('click', () => {
@@ -176,7 +176,9 @@ const APP = {
     this.ctxTime = AE.ctx.currentTime + 0.08;
     this.lastBeat = this.startBeat;
     this.sources = [];
-    document.getElementById('btnPlay').textContent = '⏸';
+    const playButton = document.getElementById('btnPlay');
+    playButton.textContent = '⏸';
+    playButton.setAttribute('aria-label', 'Pause');
     this._timer = setInterval(() => this._schedule(), 25);
     const tick = () => {
       if (!this.playing) return;
@@ -192,7 +194,9 @@ const APP = {
     this.playing = false;
     clearInterval(this._timer);
     cancelAnimationFrame(this._raf);
-    document.getElementById('btnPlay').textContent = '▶';
+    const playButton = document.getElementById('btnPlay');
+    playButton.textContent = '▶';
+    playButton.setAttribute('aria-label', 'Play');
     this.autosave();
     TL.updatePlayhead();
   },
