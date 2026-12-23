@@ -475,3 +475,5 @@ label.fld, label.chk { gap: 7px; color: #bbc3d2; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
+
+.btab[hidden] { display: none; }
