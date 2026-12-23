@@ -10,7 +10,12 @@
 
 <header id="topbar">
   <div class="brand"><span class="brandMark" aria-hidden="true">S</span><span>SONG STUDIO</span></div>
-  <input id="projName" title="Project name">
+  <input id="projName" title="Song name" aria-label="Current song name">
+  <div class="songActions">
+    <select id="songSelect" aria-label="Load song" title="Switch song"></select>
+    <button id="btnNewSong" class="small" title="Create a new song" aria-label="Create a new song">New</button>
+    <button id="btnSaveSong" class="small" title="Save a copy with a new name" aria-label="Save song as">Save as</button>
+  </div>
   <div class="transport">
     <button id="btnRew" title="Go to start">⏮</button>
     <button id="btnPlay" title="Play / Pause (Space)">▶</button>
@@ -22,7 +27,10 @@
   <div class="spacer"></div>
   <button id="btnZoomOut" title="Zoom out">−</button>
   <button id="btnZoomIn" title="Zoom in">+</button>
-  <button id="btnExport" title="Render song to .wav">⬇ Export WAV</button>
+  <div class="exportActions">
+    <button id="btnExport" title="Render song to .wav" aria-label="Export song as WAV">⬇ WAV</button>
+    <button id="btnExportMp3" title="Render song to .mp3" aria-label="Export song as MP3">⬇ MP3</button>
+  </div>
 </header>
 
 <div id="main">
@@ -177,6 +185,7 @@
 <div id="toast"></div>
 
 <script src="audio.js"></script>
+<script src="vendor/lamejs/lame.min.js"></script>
 <script src="db.js"></script>
 <script src="instruments.js"></script>
 <script src="samples.js"></script>

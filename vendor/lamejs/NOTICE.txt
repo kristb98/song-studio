@@ -1,0 +1,7 @@
+lamejs 1.2.1 is included as an unmodified, separate JavaScript file.
+
+Copyright (c) 2014-2017 Alex Zhukov
+Source: https://github.com/zhuker/lamejs
+LAME project: https://lame.sourceforge.net/
+License: GNU Lesser General Public License, version 3.0 only.
+The license text is in LGPL-3.0.txt.

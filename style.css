@@ -36,8 +36,13 @@ h3 small { color: #778; font-weight: normal; }
 }
 #topbar .brand { font-weight: 700; color: #7c5cff; white-space: nowrap; }
 #projName { width: 140px; }
+.songActions { display: flex; align-items: center; gap: 4px; }
+#songSelect { width: 140px; min-width: 90px; }
+.songActions button { white-space: nowrap; }
 .transport { display: flex; gap: 4px; }
 .transport button { font-size: 15px; padding: 5px 12px; }
+.exportActions { display: flex; align-items: center; gap: 4px; }
+.exportActions button { white-space: nowrap; }
 
 /* Layout */
 #main { flex: 1; display: flex; min-height: 0; }

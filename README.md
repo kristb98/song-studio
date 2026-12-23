@@ -12,8 +12,10 @@ A single-page, zero-dependency mini-DAW (GarageBand-style) that runs entirely in
 - **Drum machine** — 8 synthesized drums × 16 steps; render patterns straight onto the song timeline.
 - **Recorder** — record microphone (lyrics, sound effects, real instruments), the app's own instruments, or both; takes are saved to the library and dropped onto the timeline at the playhead.
 - **Sounds from the internet** — paste any direct audio URL (with CORS-proxy fallback) or search **Freesound** (free CC sounds; add your own API token).
-- **Export** — render the whole arrangement to a `.wav` file.
-- Projects auto-save in your browser.
+- **Export** — render the whole arrangement to `.wav` or `.mp3`.
+- Songs auto-save in your browser. Use the song list to switch songs, **New** to start an arrangement, and **Save as** to keep a named copy; track and song settings are saved separately for each song.
+
+MP3 encoding uses the bundled LAMEjs 1.2.1 JavaScript encoder (LGPL-3.0); audio is encoded locally in your browser. See `vendor/lamejs/` for the license and attribution.
 
 ## Run it
 
@@ -28,4 +30,4 @@ Then open **http://localhost:3000**. Set `PORT=8080` to use another port.
 
 `server.js` also provides `/proxy?url=...`, a local audio proxy that makes **direct MP3/WAV URL imports and Freesound previews** work without public CORS proxies. Downloads are capped at **700,000 bytes (700 KB)** per sound; private/local hosts and redirects to them are blocked.
 
-> Tip: press **Space** to play/stop, click the ruler to move the playhead, drag samples from the left library onto tracks, and hit **⬇ Export WAV** when your song is done.
+> Tip: press **Space** to play/stop, click the ruler to move the playhead, drag samples from the left library onto tracks, and choose **⬇ WAV** or **⬇ MP3** when your song is done.

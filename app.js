@@ -2,6 +2,9 @@
 
 const APP = {
   project: null,
+  songId: null,
+  songs: [],
+  _saveErrorShown: false,
   playing: false,
   selectedClipId: null,
   ctxTime: 0,      // ctx.currentTime when startBeat was played
@@ -13,7 +16,7 @@ const APP = {
   /* ---------- lifecycle ---------- */
   async init() {
     await DB.open();
-    this.loadProject();
+    this.loadSongs();
     TL.init();
     LIB.init();
     INST.init();
@@ -22,6 +25,7 @@ const APP = {
     LAB.onLibraryChange();
     await LIB.ensureStarterPack();
     await LIB.refreshList();
+    await this.loadSongSamples(this.songId);
     TL.render();
     this._bindUI();
     window.addEventListener('beforeunload', () => this.autosave());
@@ -38,14 +42,18 @@ const APP = {
     return p;
   },
 
-  loadProject() {
-    let p = null;
-    try { p = JSON.parse(localStorage.getItem('ss-project') || 'null'); } catch (e) {}
-    if (!p || !Array.isArray(p.tracks) || !p.tracks.length) p = this.defaultProject();
+  normalizeProject(project) {
+    let p = project && typeof project === 'object' && Array.isArray(project.tracks) && project.tracks.length
+      ? project
+      : this.defaultProject();
+    p = JSON.parse(JSON.stringify(p));
+    if (typeof p.name !== 'string' || !p.name.trim()) p.name = 'My Song';
     if (typeof p.bpm !== 'number' || p.bpm < 40 || p.bpm > 240) p.bpm = 120;
     p.metronome = !!p.metronome;
     p.loop = !!p.loop;
     p.playhead = Math.max(0, p.playhead || 0);
+    p.tracks = p.tracks.filter(t => t && typeof t === 'object');
+    if (!p.tracks.length) p = this.defaultProject();
     if (!p.selectedTrackId && p.tracks[0]) p.selectedTrackId = p.tracks[0].id;
     p.tracks.forEach(t => {
       t.gain = t.gain == null ? 1 : t.gain;
@@ -60,16 +68,148 @@ const APP = {
           }))
         : [];
     });
-    this.project = p;
-    document.getElementById('projName').value = p.name;
-    document.getElementById('bpmInp').value = p.bpm;
-    document.getElementById('chkMet').checked = p.metronome;
-    document.getElementById('chkLoop').checked = p.loop;
+    return p;
+  },
+
+  loadSongs() {
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem('ss-songs') || 'null'); }
+    catch (e) { console.warn('Could not read saved songs', e); }
+
+    if (stored && Array.isArray(stored.songs)) {
+      this.songs = stored.songs
+        .filter(item => item && typeof item.id === 'string' && item.project)
+        .map(item => ({ id: item.id, project: this.normalizeProject(item.project) }));
+    }
+    if (!this.songs.length) {
+      let legacy = null;
+      try { legacy = JSON.parse(localStorage.getItem('ss-project') || 'null'); }
+      catch (e) { console.warn('Could not read the previous song', e); }
+      this.songs = [{ id: uid(), project: this.normalizeProject(legacy) }];
+    }
+
+    const activeId = stored && this.songs.some(item => item.id === stored.activeId)
+      ? stored.activeId
+      : this.songs[0].id;
+    this.activateSong(activeId, true);
+    this.updateSongList();
+    this.autosave();
+  },
+
+  setProjectControls() {
+    document.getElementById('projName').value = this.project.name;
+    document.getElementById('bpmInp').value = this.project.bpm;
+    document.getElementById('chkMet').checked = this.project.metronome;
+    document.getElementById('chkLoop').checked = this.project.loop;
+  },
+
+  updateSongList() {
+    const select = document.getElementById('songSelect');
+    if (!select) return;
+    select.replaceChildren();
+    this.songs.forEach(item => {
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.project.name;
+      select.appendChild(option);
+    });
+    select.value = this.songId;
+  },
+
+  uniqueSongName(base) {
+    if (!this.songNameExists(base)) return base;
+    let suffix = 2;
+    while (this.songNameExists(base + ' (' + suffix + ')')) suffix++;
+    return base + ' (' + suffix + ')';
+  },
+
+  activateSong(id, initial) {
+    const item = this.songs.find(song => song.id === id);
+    if (!item) return;
+    if (!initial && id === this.songId) return;
+    if (!initial) {
+      if (this.playing) this.pause();
+      this.autosave();
+    }
+    this.songId = item.id;
+    this.project = this.normalizeProject(item.project);
+    item.project = this.project;
+    this.selectedClipId = null;
+    this.setProjectControls();
+    this.updateSongList();
+    if (!initial) {
+      TL.render();
+      this.refreshClipInspector();
+      this.loadSongSamples(this.songId);
+    }
+  },
+
+  songNameExists(name, exceptId) {
+    const normalized = name.trim().toLocaleLowerCase();
+    return this.songs.some(item => item.id !== exceptId &&
+      item.project.name.trim().toLocaleLowerCase() === normalized);
+  },
+
+  createSong() {
+    const name = prompt('Name your new song:', this.uniqueSongName('My Song'));
+    if (name === null) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) return toast('Enter a song name');
+    if (this.songNameExists(trimmedName)) return toast('A song with that name already exists');
+    this.autosave();
+    const project = this.defaultProject();
+    project.name = trimmedName;
+    const id = uid();
+    this.songs.push({ id, project });
+    this.activateSong(id);
+    this.autosave();
+  },
+
+  saveSongAs() {
+    const name = prompt('Save this song as:', this.uniqueSongName((this.project.name || 'My Song') + ' copy'));
+    if (name === null) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) return toast('Enter a song name');
+    if (this.songNameExists(trimmedName)) return toast('A song with that name already exists');
+    this.autosave();
+    const project = JSON.parse(JSON.stringify(this.project));
+    const id = uid();
+    project.name = trimmedName;
+    this.songs.push({ id, project });
+    this.activateSong(id);
+    this.autosave();
+    toast('Saved song "' + trimmedName + '"');
   },
 
   autosave() {
-    if (!this.project) return;
-    try { localStorage.setItem('ss-project', JSON.stringify(this.project)); } catch (e) {}
+    if (!this.project || !this.songId) return;
+    const nameInput = document.getElementById('projName');
+    const bpmInput = document.getElementById('bpmInp');
+    const metInput = document.getElementById('chkMet');
+    const loopInput = document.getElementById('chkLoop');
+    if (nameInput && nameInput.value.trim()) this.project.name = nameInput.value.trim();
+    if (bpmInput) {
+      const bpm = parseInt(bpmInput.value, 10);
+      if (bpm >= 40 && bpm <= 240) this.project.bpm = bpm;
+    }
+    if (metInput) this.project.metronome = metInput.checked;
+    if (loopInput) this.project.loop = loopInput.checked;
+    const item = this.songs.find(song => song.id === this.songId);
+    if (!item) return;
+    item.project = this.project;
+    try {
+      localStorage.setItem('ss-songs', JSON.stringify({
+        activeId: this.songId,
+        songs: this.songs,
+      }));
+      this._saveErrorShown = false;
+    } catch (e) {
+      console.error('Could not save songs', e);
+      if (!this._saveErrorShown) {
+        toast('Song could not be saved. Check available browser storage.');
+        this._saveErrorShown = true;
+      }
+    }
   },
 
   /* ---------- transport ---------- */
@@ -90,8 +230,23 @@ const APP = {
     });
     document.getElementById('chkMet').addEventListener('change', e => { this.project.metronome = e.target.checked; this.autosave(); });
     document.getElementById('chkLoop').addEventListener('change', e => { this.project.loop = e.target.checked; this.autosave(); });
-    document.getElementById('projName').addEventListener('change', e => { this.project.name = e.target.value; this.autosave(); });
+    document.getElementById('projName').addEventListener('change', e => {
+      const name = e.target.value.trim() || this.uniqueSongName('My Song');
+      if (this.songNameExists(name, this.songId)) {
+        e.target.value = this.project.name;
+        toast('A song with that name already exists');
+        return;
+      }
+      this.project.name = name;
+      e.target.value = this.project.name;
+      this.autosave();
+      this.updateSongList();
+    });
+    document.getElementById('songSelect').addEventListener('change', e => this.activateSong(e.target.value));
+    document.getElementById('btnNewSong').addEventListener('click', () => this.createSong());
+    document.getElementById('btnSaveSong').addEventListener('click', () => this.saveSongAs());
     document.getElementById('btnExport').addEventListener('click', () => this.exportWav());
+    document.getElementById('btnExportMp3').addEventListener('click', () => this.exportMp3());
     this._bindClipInspector();
 
     // tabs
@@ -157,19 +312,29 @@ const APP = {
   async preload() {
     const ids = new Set();
     for (const t of this.project.tracks) for (const c of t.clips) ids.add(c.sampleId);
-    let missing = 0;
+    const missing = [];
     for (const id of ids) {
       const b = await LIB.getBuffer(id);
-      if (!b) missing++;
+      if (!b) {
+        const record = LIB.records.find(item => item.id === id);
+        missing.push(record ? record.name : id);
+      }
     }
     return missing;
+  },
+
+  async loadSongSamples(songId) {
+    const missing = await this.preload();
+    if (this.songId !== songId) return;
+    TL.renderTracks();
+    if (missing.length) toast('Missing samples: ' + missing.join(', '));
   },
 
   async play() {
     if (this.playing) return;
     await AE.ensureRunning();
     const missing = await this.preload();
-    if (missing) toast(missing + ' missing sample(s) were skipped');
+    if (missing.length) toast('Missing samples: ' + missing.join(', '));
     TL.renderTracks(); // waveforms now cached
     this.playing = true;
     this.startBeat = this.project.playhead;
@@ -398,10 +563,13 @@ const APP = {
   },
 
   /* ---------- export ---------- */
-  async exportWav() {
-    if (!TL.anyClips()) return toast('Add some clips to the timeline first!');
+  async renderSong() {
+    if (!TL.anyClips()) {
+      toast('Add some clips to the timeline first!');
+      return null;
+    }
     const missing = await this.preload();
-    if (missing) toast(missing + ' missing sample(s) were skipped');
+    if (missing.length) toast('Missing samples: ' + missing.join(', '));
     const spb = this.spb();
     const songEnd = TL.songBeats();
     const sr = 44100;
@@ -434,14 +602,32 @@ const APP = {
         src.start(c.start * spb, offset, dur);
       }
     }
+    return await oc.startRendering();
+  },
+
+  async exportWav() {
     try {
-      const rendered = await oc.startRendering();
+      const rendered = await this.renderSong();
+      if (!rendered) return;
       this.refreshClipInspector();
       const name = (this.project.name || 'song').replace(/[^\w\- ]+/g, '') || 'song';
       AE.download(AE.encodeWav(rendered), name + '.wav');
       toast('Exported "' + name + '.wav" 🎉');
     } catch (e) {
       toast('Export failed: ' + e.message);
+    }
+  },
+
+  async exportMp3() {
+    try {
+      const rendered = await this.renderSong();
+      if (!rendered) return;
+      this.refreshClipInspector();
+      const name = (this.project.name || 'song').replace(/[^\w\- ]+/g, '') || 'song';
+      AE.download(AE.encodeMp3(rendered), name + '.mp3');
+      toast('Exported "' + name + '.mp3" 🎉');
+    } catch (e) {
+      toast('MP3 export failed: ' + e.message);
     }
   },
 };

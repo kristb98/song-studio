@@ -85,6 +85,39 @@ const AE = {
     return new Blob([ab], { type: 'audio/wav' });
   },
 
+  /** AudioBuffer -> 192 kbps MP3 Blob using the bundled LAME encoder. */
+  encodeMp3(buffer) {
+    if (!window.lamejs || typeof window.lamejs.Mp3Encoder !== 'function') {
+      throw new Error('The MP3 encoder is unavailable');
+    }
+    const channels = Math.min(2, buffer.numberOfChannels);
+    const encoder = new window.lamejs.Mp3Encoder(channels, buffer.sampleRate, 192);
+    const leftData = buffer.getChannelData(0);
+    const rightData = channels === 2 ? buffer.getChannelData(1) : null;
+    const chunks = [];
+    const blockSize = 1152;
+    for (let offset = 0; offset < buffer.length; offset += blockSize) {
+      const size = Math.min(blockSize, buffer.length - offset);
+      const left = new Int16Array(size);
+      const right = channels === 2 ? new Int16Array(size) : null;
+      for (let i = 0; i < size; i++) {
+        const l = Math.max(-1, Math.min(1, leftData[offset + i]));
+        left[i] = l < 0 ? l * 32768 : l * 32767;
+        if (right) {
+          const r = Math.max(-1, Math.min(1, rightData[offset + i]));
+          right[i] = r < 0 ? r * 32768 : r * 32767;
+        }
+      }
+      const encoded = channels === 2
+        ? encoder.encodeBuffer(left, right)
+        : encoder.encodeBuffer(left);
+      if (encoded.length) chunks.push(encoded);
+    }
+    const finalChunk = encoder.flush();
+    if (finalChunk.length) chunks.push(finalChunk);
+    return new Blob(chunks, { type: 'audio/mpeg' });
+  },
+
   async offlineRender(durSec, fn, sr = 44100) {
     const oc = new OfflineAudioContext(2, Math.max(1, Math.ceil(durSec * sr)), sr);
     fn(oc, oc.destination);
