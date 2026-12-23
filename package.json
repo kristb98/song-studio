@@ -1,0 +1,9 @@
+{
+  "name": "song-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser mini-DAW with a zero-dependency local audio proxy",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
