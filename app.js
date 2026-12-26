@@ -489,8 +489,11 @@ const APP = {
     document.getElementById('songSelect').addEventListener('change', e => this.activateSong(e.target.value));
     document.getElementById('btnNewSong').addEventListener('click', () => this.createSong());
     document.getElementById('btnSaveSong').addEventListener('click', () => this.saveSongAs());
-    document.getElementById('btnExport').addEventListener('click', () => this.exportWav());
-    document.getElementById('btnExportMp3').addEventListener('click', () => this.exportMp3());
+    document.getElementById('btnExportAudio').addEventListener('click', () => {
+      const format = document.getElementById('audioExportFormat').value;
+      if (format === 'mp3') this.exportMp3();
+      else this.exportWav();
+    });
     document.getElementById('btnExportSongJson').addEventListener('click', () => this.exportSongJson());
     const songJsonFile = document.getElementById('songJsonFile');
     document.getElementById('btnImportSongJson').addEventListener('click', () => songJsonFile.click());

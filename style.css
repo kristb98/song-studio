@@ -43,6 +43,9 @@ h3 small { color: #778; font-weight: normal; }
 .transport button { font-size: 15px; padding: 5px 12px; }
 .exportActions { display: flex; align-items: center; gap: 4px; }
 .exportActions button { white-space: nowrap; }
+.audioExportActions { display: flex; align-items: center; gap: 4px; }
+#audioExportFormat { min-width: 64px; }
+.audioExportActions button { white-space: nowrap; }
 
 /* Layout */
 #main { flex: 1; display: flex; min-height: 0; }
@@ -319,13 +322,13 @@ input[type="range"] { accent-color: var(--accent); }
 #btnPlay:hover { background: rgba(117, 224, 189, 0.24); }
 label.fld, label.chk { gap: 7px; color: #bbc3d2; }
 #bpmInp { width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
-#btnExport {
+#btnExportAudio {
   padding: 7px 12px;
   background: linear-gradient(135deg, #806bff, #6952e8);
   border-color: #8b78ff;
   box-shadow: 0 3px 12px rgba(105, 82, 232, 0.2);
 }
-#btnExport:hover { background: linear-gradient(135deg, #9483ff, #7965f2); }
+#btnExportAudio:hover { background: linear-gradient(135deg, #9483ff, #7965f2); }
 
 #sidebar {
   width: 286px;

@@ -33,4 +33,4 @@ Then open **http://localhost:3000**. Set `PORT=8080` to use another port.
 
 `server.js` also provides `/proxy?url=...`, a local audio proxy that makes **direct MP3/WAV URL imports and Freesound previews** work without public CORS proxies. Downloads are capped at **700,000 bytes (700 KB)** per sound; private/local hosts and redirects to them are blocked.
 
-> Tip: press **Space** to play/stop, click the ruler to move the playhead, drag samples from the left library onto tracks, and choose **⬇ WAV** or **⬇ MP3** when your song is done.
+> Tip: press **Space** to play/stop, click the ruler to move the playhead, drag samples from the left library onto tracks, select WAV or MP3 in the audio export format menu, and choose **⬇ Export audio** when your song is done.
