@@ -13,9 +13,12 @@ A single-page, zero-dependency mini-DAW (GarageBand-style) that runs entirely in
 - **Recorder** — record microphone (lyrics, sound effects, real instruments), the app's own instruments, or both; takes are saved to the library and dropped onto the timeline at the playhead.
 - **Sounds from the internet** — paste any direct audio URL (with CORS-proxy fallback) or search **Freesound** (free CC sounds; add your own API token).
 - **Export** — render the whole arrangement to `.wav` or `.mp3`.
+- **Song files** — export or import a shareable `.json` arrangement with its referenced sample audio.
 - Songs auto-save in your browser. Use the song list to switch songs, **New** to start an arrangement, and **Save as** to keep a named copy; track and song settings are saved separately for each song.
 
 MP3 encoding uses the bundled LAMEjs 1.2.1 JavaScript encoder (LGPL-3.0); audio is encoded locally in your browser. See `vendor/lamejs/` for the license and attribution.
+
+Song JSON files embed WAV audio for the samples used by the arrangement, so imported songs can be shared without relying on internet URLs. Export omits unavailable or over-10-MB sample audio and reports its name. JSON imports are limited to 45 MB per file and ask before replacing the active song.
 
 ## Run it
 

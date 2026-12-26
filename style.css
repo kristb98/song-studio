@@ -457,6 +457,11 @@ label.fld, label.chk { gap: 7px; color: #bbc3d2; }
   box-shadow: 0 8px 28px rgba(0,0,0,0.35);
 }
 
+@media (max-width: 1400px) {
+  #topbar { flex-wrap: wrap; gap: 6px; padding: 6px 10px; }
+  #topbar .spacer { display: none; }
+}
+
 @media (max-width: 1050px) {
   #topbar { gap: 8px; padding-right: 10px; padding-left: 10px; }
   #sidebar { width: 250px; min-width: 220px; }

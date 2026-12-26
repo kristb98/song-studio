@@ -28,9 +28,12 @@
   <button id="btnZoomOut" title="Zoom out">−</button>
   <button id="btnZoomIn" title="Zoom in">+</button>
   <div class="exportActions">
+    <button id="btnExportSongJson" title="Save the song and its samples as a shareable JSON file" aria-label="Export song as JSON">JSON</button>
+    <button id="btnImportSongJson" title="Load a Song Studio JSON arrangement" aria-label="Import song from JSON">Import</button>
     <button id="btnExport" title="Render song to .wav" aria-label="Export song as WAV">⬇ WAV</button>
     <button id="btnExportMp3" title="Render song to .mp3" aria-label="Export song as MP3">⬇ MP3</button>
   </div>
+  <input id="songJsonFile" type="file" accept=".json,application/json" aria-label="Choose a Song Studio JSON arrangement" hidden>
 </header>
 
 <div id="main">

@@ -116,10 +116,10 @@ const APP = {
     select.value = this.songId;
   },
 
-  uniqueSongName(base) {
-    if (!this.songNameExists(base)) return base;
+  uniqueSongName(base, exceptId) {
+    if (!this.songNameExists(base, exceptId)) return base;
     let suffix = 2;
-    while (this.songNameExists(base + ' (' + suffix + ')')) suffix++;
+    while (this.songNameExists(base + ' (' + suffix + ')', exceptId)) suffix++;
     return base + ' (' + suffix + ')';
   },
 
@@ -212,6 +212,250 @@ const APP = {
     }
   },
 
+  arrangementSampleIds(project) {
+    return [...new Set(project.tracks.flatMap(track => track.clips.map(clip => clip.sampleId)))];
+  },
+
+  bytesToBase64(bytes) {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    }
+    return btoa(binary);
+  },
+
+  base64ToBytes(encoded) {
+    if (typeof encoded !== 'string' || !encoded.length || encoded.length % 4 !== 0 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+      throw new Error('A sample has invalid base64 audio data');
+    }
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  },
+
+  validateArrangementFile(data) {
+    const fail = message => { throw new Error(message); };
+    if (!data || typeof data !== 'object' || data.format !== 'song-studio-arrangement' ||
+        data.version !== 1 || !data.project || typeof data.project !== 'object') {
+      fail('This is not a supported Song Studio arrangement JSON file');
+    }
+    const project = data.project;
+    if (project.version !== 1 || typeof project.name !== 'string' || !project.name.trim() || project.name.length > 120 ||
+        !Number.isInteger(project.bpm) || project.bpm < 40 || project.bpm > 240 ||
+        typeof project.metronome !== 'boolean' || typeof project.loop !== 'boolean' ||
+        !Number.isFinite(project.playhead) || project.playhead < 0 ||
+        !Array.isArray(project.tracks) || project.tracks.length < 1 || project.tracks.length > 100 ||
+        !Array.isArray(data.samples) || data.samples.length > 10000) {
+      fail('The arrangement has invalid song settings or track data');
+    }
+    const trackIds = new Set();
+    let clipCount = 0;
+    project.tracks.forEach(track => {
+      if (!track || typeof track.id !== 'string' || !track.id || track.id.length > 100 ||
+          trackIds.has(track.id) || typeof track.name !== 'string' || track.name.length > 120 ||
+          typeof track.color !== 'string' || !/^#[\da-f]{6}$/i.test(track.color) ||
+          !Number.isFinite(track.gain) || track.gain < 0 || track.gain > 4 ||
+          typeof track.muted !== 'boolean' || !Array.isArray(track.clips)) {
+        fail('The arrangement contains an invalid track');
+      }
+      trackIds.add(track.id);
+      clipCount += track.clips.length;
+      if (clipCount > 10000) fail('The arrangement has too many clips');
+      const clipIds = new Set();
+      track.clips.forEach(clip => {
+        if (!clip || typeof clip.id !== 'string' || !clip.id || clip.id.length > 100 ||
+            clipIds.has(clip.id) || typeof clip.sampleId !== 'string' || !clip.sampleId ||
+            clip.sampleId.length > 100 || !Number.isFinite(clip.start) || clip.start < 0 ||
+            clip.start > 1000000 || !Number.isFinite(clip.dur) || clip.dur < 0.25 ||
+            clip.dur > 1000000 || !Number.isFinite(clip.offset) || clip.offset < 0 ||
+            !Number.isFinite(clip.gain) || clip.gain < 0 || clip.gain > 4 ||
+            !Number.isFinite(clip.rate) || clip.rate < 0.05 || clip.rate > 20 ||
+            !Number.isFinite(clip.detune) || Math.abs(clip.detune) > 4800) {
+          fail('The arrangement contains an invalid clip');
+        }
+        clipIds.add(clip.id);
+      });
+    });
+    if (project.selectedTrackId != null && !trackIds.has(project.selectedTrackId)) {
+      fail('The arrangement refers to a missing selected track');
+    }
+
+    const samples = new Map();
+    let totalBytes = 0;
+    data.samples.forEach(sample => {
+      if (!sample || typeof sample.id !== 'string' || !sample.id || sample.id.length > 100 ||
+          samples.has(sample.id) || typeof sample.name !== 'string' || !sample.name.trim() ||
+          sample.name.length > 200 || typeof sample.tag !== 'string' || sample.tag.length > 100 ||
+          (sample.audio !== null && typeof sample.audio !== 'string')) {
+        fail('The arrangement contains invalid sample metadata');
+      }
+      if (sample.audio !== null) {
+        const padding = sample.audio.endsWith('==') ? 2 : sample.audio.endsWith('=') ? 1 : 0;
+        const estimatedBytes = sample.audio.length / 4 * 3 - padding;
+        if (sample.audio.length > 14 * 1024 * 1024 || estimatedBytes > 10 * 1024 * 1024) {
+          fail('An embedded sample is larger than the 10 MB import limit');
+        }
+        totalBytes += estimatedBytes;
+        if (totalBytes > 30 * 1024 * 1024) fail('Embedded samples exceed the 30 MB import limit');
+      }
+      samples.set(sample.id, sample);
+    });
+    const referencedIds = new Set(this.arrangementSampleIds(project));
+    if ([...referencedIds].some(id => !samples.has(id))) {
+      fail('The arrangement is missing sample metadata for one or more clips');
+    }
+    if ([...samples.keys()].some(id => !referencedIds.has(id))) {
+      fail('The arrangement contains unreferenced sample data');
+    }
+    return { project: this.normalizeProject(project), samples };
+  },
+
+  async exportSongJson() {
+    try {
+      this.autosave();
+      const project = JSON.parse(JSON.stringify(this.project));
+      const samples = [];
+      const missing = [];
+      let totalAudioBytes = 0;
+      for (const id of this.arrangementSampleIds(project)) {
+        const record = await DB.get(id);
+        if (!record) {
+          samples.push({ id, name: id, tag: '', audio: null });
+          missing.push(id);
+          continue;
+        }
+        const raw = await LIB.wavBytes(record);
+        if (!raw || raw.byteLength > 10 * 1024 * 1024 ||
+            totalAudioBytes + raw.byteLength > 30 * 1024 * 1024) {
+          samples.push({ id, name: record.name, tag: record.tag || '', audio: null });
+          missing.push(record.name);
+          continue;
+        }
+        const bytes = new Uint8Array(raw);
+        const isWav = bytes.length >= 12 &&
+          String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) === 'RIFF' &&
+          String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) === 'WAVE';
+        if (!isWav) {
+          samples.push({ id, name: record.name, tag: record.tag || '', audio: null });
+          missing.push(record.name);
+          continue;
+        }
+        samples.push({
+          id,
+          name: record.name,
+          tag: record.tag || '',
+          audio: this.bytesToBase64(bytes),
+        });
+        totalAudioBytes += raw.byteLength;
+      }
+      const arrangement = {
+        format: 'song-studio-arrangement',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        project,
+        samples,
+      };
+      const filename = (project.name || 'song').replace(/[^\w\- ]+/g, '').trim() || 'song';
+      AE.download(new Blob([JSON.stringify(arrangement)], { type: 'application/json' }), filename + '.json');
+      toast(missing.length
+        ? 'Exported song; unavailable sample audio omitted: ' + missing.join(', ')
+        : 'Exported "' + filename + '.json" with sample audio');
+    } catch (e) {
+      console.error('Could not export song JSON', e);
+      toast('Song JSON export failed: ' + e.message);
+    }
+  },
+
+  async importSongJsonFile(file) {
+    if (!file) return;
+    if (file.size > 45 * 1024 * 1024) return toast('Song JSON is larger than the 45 MB import limit');
+    let parsed;
+    let validated;
+    try {
+      parsed = JSON.parse(await file.text());
+      validated = this.validateArrangementFile(parsed);
+    } catch (e) {
+      toast('Could not load song JSON: ' + e.message);
+      return;
+    }
+    if (!confirm('Replace "' + this.project.name + '" with "' + validated.project.name +
+        '"? The imported arrangement will replace the current song.')) return;
+
+    try {
+      const remappedIds = new Map();
+      const recordsToSave = [];
+      const buffersToCache = [];
+      const missing = [];
+      const usedSampleIds = new Set((await DB.all()).map(record => record.id));
+      for (const [oldId, sample] of validated.samples) {
+        if (sample.audio === null) {
+          if (await DB.get(oldId)) {
+            remappedIds.set(oldId, oldId);
+          } else {
+            missing.push(sample.name);
+          }
+          continue;
+        }
+        const bytes = this.base64ToBytes(sample.audio);
+        if (bytes.length < 12 ||
+            String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== 'RIFF' ||
+            String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) !== 'WAVE') {
+          throw new Error('Sample "' + sample.name + '" is not a valid WAV file');
+        }
+        const buffer = await AE.decode(bytes.buffer);
+        let newId = uid();
+        while (usedSampleIds.has(newId)) newId = uid();
+        usedSampleIds.add(newId);
+        remappedIds.set(oldId, newId);
+        recordsToSave.push({
+          id: newId,
+          name: sample.name,
+          tag: sample.tag || 'import',
+          duration: buffer.duration,
+          created: Date.now(),
+          wav: new Blob([bytes], { type: 'audio/wav' }),
+        });
+        buffersToCache.push({ id: newId, buffer });
+      }
+
+      if (recordsToSave.length) await DB.putMany(recordsToSave);
+      buffersToCache.forEach(item => sampleCache.set(item.id, item.buffer));
+      if (recordsToSave.length) {
+        await LIB.refreshList();
+        LAB.onLibraryChange();
+      }
+
+      const project = validated.project;
+      project.tracks.forEach(track => track.clips.forEach(clip => {
+        if (remappedIds.has(clip.sampleId)) clip.sampleId = remappedIds.get(clip.sampleId);
+      }));
+      this.autosave();
+      project.name = this.uniqueSongName(project.name, this.songId);
+      if (this.playing) this.pause();
+      this.project = project;
+      const song = this.songs.find(item => item.id === this.songId);
+      song.project = project;
+      this.selectedClipId = null;
+      this.setProjectControls();
+      this.updateSongList();
+      this.autosave();
+      TL.render();
+      this.refreshClipInspector();
+      const missingNames = [...new Set(missing)];
+      if (missingNames.length) {
+        toast('Loaded song; missing sample audio: ' + missingNames.join(', '));
+      } else {
+        toast('Loaded "' + project.name + '" with ' + recordsToSave.length + ' imported sample(s)');
+      }
+    } catch (e) {
+      console.error('Could not import song JSON', e);
+      toast('Song JSON import failed: ' + e.message);
+    }
+  },
+
   /* ---------- transport ---------- */
   _bindUI() {
     const play = () => (this.playing ? this.pause() : this.play());
@@ -247,6 +491,14 @@ const APP = {
     document.getElementById('btnSaveSong').addEventListener('click', () => this.saveSongAs());
     document.getElementById('btnExport').addEventListener('click', () => this.exportWav());
     document.getElementById('btnExportMp3').addEventListener('click', () => this.exportMp3());
+    document.getElementById('btnExportSongJson').addEventListener('click', () => this.exportSongJson());
+    const songJsonFile = document.getElementById('songJsonFile');
+    document.getElementById('btnImportSongJson').addEventListener('click', () => songJsonFile.click());
+    songJsonFile.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      this.importSongJsonFile(file);
+      e.target.value = '';
+    });
     this._bindClipInspector();
 
     // tabs

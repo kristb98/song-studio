@@ -20,6 +20,16 @@ const DB = {
       tx.onerror = () => rej(tx.error);
     });
   },
+  putMany(records) {
+    return new Promise((res, rej) => {
+      const tx = this.db.transaction('samples', 'readwrite');
+      const store = tx.objectStore('samples');
+      records.forEach(rec => store.put(rec));
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error || new Error('Sample import was aborted'));
+    });
+  },
   get(id) {
     return new Promise(res => {
       const tx = this.db.transaction('samples', 'readonly');
